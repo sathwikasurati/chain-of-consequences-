@@ -57,10 +57,21 @@ async function doSync(): Promise<SyncResult> {
 
   const touched = new Set<number>();
   const blockTimes = new Map<bigint, Date>();
+  let chunk = BigInt(process.env.INDEXER_BLOCK_CHUNK || String(CHUNK));
+  if (chunk < 10n) chunk = 10n;
   let from = state.lastBlock + 1n;
   while (from <= latest) {
-    const to = from + CHUNK - 1n > latest ? latest : from + CHUNK - 1n;
-    const logs = await client.getContractEvents({ address: d.registry, abi: registryAbi, fromBlock: from, toBlock: to });
+    const to = from + chunk - 1n > latest ? latest : from + chunk - 1n;
+    let logs;
+    try {
+      logs = await client.getContractEvents({ address: d.registry, abi: registryAbi, fromBlock: from, toBlock: to });
+    } catch (e) {
+      if (chunk > 10n) {
+        chunk = chunk > 100n ? 100n : 10n;
+        continue;
+      }
+      throw e;
+    }
     for (const log of logs) {
       if (log.blockNumber === null || log.transactionHash === null || log.logIndex === null) continue;
       let ts = blockTimes.get(log.blockNumber);

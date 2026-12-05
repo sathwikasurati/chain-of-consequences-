@@ -32,7 +32,11 @@ let cached: Env | null = null;
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 export function isShowcaseMode(): boolean {
-  return process.env.PUBLIC_SHOWCASE === "true" || (process.env.VERCEL === "1" && !process.env.DATABASE_URL);
+  if (process.env.PUBLIC_SHOWCASE === "true") return true;
+  if (process.env.VERCEL === "1") {
+    return !process.env.DATABASE_URL || !process.env.RPC_URL || !process.env.CHAIN_ID || !process.env.DEPLOYMENT_FILE;
+  }
+  return false;
 }
 
 /** Validates environment variables once. Throws with variable names only, never values. */
@@ -64,7 +68,12 @@ export function env(): Env {
     return cached;
   }
 
-  const parsed = schema.safeParse(process.env);
+  const rawEnv = { ...process.env };
+  if (!rawEnv.APP_URL && rawEnv.VERCEL === "1") {
+    const host = rawEnv.VERCEL_PROJECT_PRODUCTION_URL ?? rawEnv.VERCEL_URL;
+    if (host) rawEnv.APP_URL = host.startsWith("http") ? host : `https://${host}`;
+  }
+  const parsed = schema.safeParse(rawEnv);
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Invalid server configuration: ${problems}`);

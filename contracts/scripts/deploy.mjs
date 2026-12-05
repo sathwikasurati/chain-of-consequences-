@@ -138,6 +138,12 @@ async function main() {
   const file = resolve(root, "deployments", `${chain.id}.json`);
   writeFileSync(file, JSON.stringify(out, null, 2));
   console.log(`Wrote ${file}`);
+  if (networkArg !== "local") {
+    mkdirSync(resolve(root, "web", "deployments"), { recursive: true });
+    const webFile = resolve(root, "web", "deployments", `${chain.id}.json`);
+    writeFileSync(webFile, JSON.stringify(out, null, 2));
+    console.log(`Wrote ${webFile}`);
+  }
 }
 
 main().catch((e) => {

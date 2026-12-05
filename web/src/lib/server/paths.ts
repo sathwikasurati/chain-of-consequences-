@@ -12,5 +12,9 @@ export function repoRoot(): string {
 }
 
 export function fromRoot(p: string): string {
-  return isAbsolute(p) ? p : resolve(repoRoot(), p);
+  if (isAbsolute(p)) return p;
+  const fromRepo = resolve(repoRoot(), p);
+  if (existsSync(fromRepo)) return fromRepo;
+  const fromCwd = resolve(process.cwd(), p);
+  return existsSync(fromCwd) ? fromCwd : fromRepo;
 }

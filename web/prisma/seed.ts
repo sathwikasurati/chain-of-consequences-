@@ -5,13 +5,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { getAddress } from "viem";
+import { getAddress, keccak256, stringToHex } from "viem";
 import { PrismaClient, type MemberRole } from "../src/generated/prisma/client";
 
-const root = resolve(import.meta.dirname, "..", "..");
+const webRoot = resolve(import.meta.dirname, "..");
+const root = resolve(webRoot, "..");
 if (!process.env.DATABASE_URL && existsSync(resolve(root, ".env"))) process.loadEnvFile(resolve(root, ".env"));
 
-const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const dbUrl = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+if (!dbUrl) throw new Error("DATABASE_URL is required to run prisma/seed.ts");
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: dbUrl }) });
 
 const PROJECTS = [
   {
@@ -36,7 +39,8 @@ const DEPENDENCIES = [
 ];
 
 async function main() {
-  const deploymentFile = resolve(root, process.env.DEPLOYMENT_FILE ?? "deployments/31337.json");
+  const relDeploy = process.env.DEPLOYMENT_FILE ?? "deployments/31337.json";
+  const deploymentFile = existsSync(resolve(root, relDeploy)) ? resolve(root, relDeploy) : resolve(webRoot, relDeploy);
   const deployment = existsSync(deploymentFile) ? JSON.parse(readFileSync(deploymentFile, "utf8")) : null;
 
   if (process.env.COC_FRESH_CHAIN === "1") {
@@ -57,8 +61,9 @@ async function main() {
   }
 
   for (const p of PROJECTS) {
-    const onchainKey = (deployment?.projects?.[p.slug]?.key as string | undefined)?.toLowerCase();
-    if (!onchainKey) throw new Error(`No on-chain key for ${p.slug}. Deploy the contracts first.`);
+    const onchainKey =
+      (deployment?.projects?.[p.slug]?.key as string | undefined)?.toLowerCase() ??
+      keccak256(stringToHex(`coc:project:${p.slug}`)).toLowerCase();
     await prisma.project.upsert({
       where: { slug: p.slug },
       create: { ...p, onchainKey },
