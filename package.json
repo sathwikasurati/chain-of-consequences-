@@ -1,0 +1,20 @@
+{
+  "name": "chain-of-consequences",
+  "private": true,
+  "type": "module",
+  "description": "Event-driven, escrow-backed coordination for open-source projects (hackathon MVP).",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "install:all": "npm ci && npm ci --prefix contracts && npm ci --prefix web",
+    "start:local": "node scripts/dev.mjs",
+    "start:local:prod": "node scripts/dev.mjs --production",
+    "test:contracts": "npm test --prefix contracts",
+    "test:web": "npm test --prefix web",
+    "test:e2e": "npm run test:e2e --prefix web"
+  },
+  "dependencies": {
+    "embedded-postgres": "18.7.0-beta.19",
+    "viem": "2.58.10"
+  }
+}

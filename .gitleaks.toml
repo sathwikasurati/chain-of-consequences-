@@ -1,0 +1,16 @@
+# Gitleaks configuration: default rules, excluding dependencies and build output.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Third-party code and generated output"
+paths = [
+  '''(^|[\/])node_modules[\/]''',
+  '''(^|[\/])node_modules_[^\/]+[\/]''',
+  '''(^|[\/])\.next[\/]''',
+  '''(^|[\/])\.local[\/]''',
+  '''(^|[\/])artifacts[\/]''',
+  '''(^|[\/])cache[\/]''',
+  '''(^|[\/])test-results[\/]''',
+  '''(^|[\/])src[\/]generated[\/]''',
+]

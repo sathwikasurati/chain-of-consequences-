@@ -1,0 +1,24 @@
+{
+  "name": "coc-contracts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compile": "hardhat build",
+    "test": "hardhat test nodejs",
+    "node": "hardhat node --hostname 127.0.0.1 --port 8545",
+    "deploy:local": "node scripts/deploy.mjs"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
+    "@types/node": "^26.6.11",
+    "hardhat": "^3.24.0",
+    "typescript": "^5.9.3",
+    "viem": "^2.58.10"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1"
+  },
+  "overrides": {
+    "ws": "8.23.1"
+  }
+}

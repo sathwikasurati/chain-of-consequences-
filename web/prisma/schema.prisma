@@ -1,0 +1,319 @@
+// Chain of Consequences: off-chain metadata and indexed chain history.
+// Escrow balances and payment state are authoritative ON-CHAIN. Columns marked
+// "mirrored" are written only by the chain indexer, never from user input.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ProjectKind {
+  LIBRARY
+  APPLICATION
+}
+
+enum MemberRole {
+  OWNER
+  MAINTAINER
+}
+
+enum TriggerType {
+  CRITICAL_RELEASE
+  SECURITY_VULNERABILITY
+  BREAKING_RELEASE
+  COMMITMENT_EXECUTED
+}
+
+enum CommitmentStatus {
+  CREATED
+  FUNDED
+  ACTIVE
+  APPROVED
+  EXECUTED
+  REFUNDED
+}
+
+enum SubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TxStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  REPLACED
+}
+
+enum RepoEventSource {
+  SIMULATED
+  WEBHOOK
+}
+
+enum RepoEventStatus {
+  RECEIVED
+  SUBMITTED
+  CONFIRMED
+  FAILED
+}
+
+model User {
+  id          String   @id @default(cuid())
+  /// EIP-55 checksummed wallet address.
+  address     String   @unique
+  displayName String?  @db.VarChar(80)
+  isAdmin     Boolean  @default(false)
+  /// Local demo identity whose key is derived from the disposable dev mnemonic.
+  isDemo      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  sessions    Session[]
+  memberships ProjectMember[]
+  submissions Submission[]   @relation("SubmissionContributor")
+  reviews     Submission[]   @relation("SubmissionReviewer")
+  commitments Commitment[]
+  events      RepoEvent[]
+  txs         ChainTransaction[]
+}
+
+model AuthNonce {
+  id        String    @id @default(cuid())
+  nonce     String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([expiresAt])
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  /// SHA-256 of the random session token. The token itself is only in the HttpOnly cookie.
+  tokenHash String    @unique @db.VarChar(64)
+  csrfToken String    @db.VarChar(64)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chainId   Int
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([userId])
+}
+
+model Project {
+  id          String      @id @default(cuid())
+  slug        String      @unique @db.VarChar(40)
+  /// Short role label used in the demo, e.g. "Library A".
+  label       String      @db.VarChar(40)
+  name        String      @db.VarChar(80)
+  description String      @db.VarChar(500)
+  kind        ProjectKind
+  repoUrl     String?     @db.VarChar(200)
+  /// bytes32 project identifier used by CommitmentRegistry.
+  onchainKey  String      @unique @db.VarChar(66)
+  createdAt   DateTime    @default(now())
+
+  dependencies ProjectDependency[] @relation("Dependent")
+  dependents   ProjectDependency[] @relation("Dependency")
+  members      ProjectMember[]
+  commitments  Commitment[]        @relation("FundingProject")
+  watched      Commitment[]        @relation("SourceProject")
+  events       RepoEvent[]
+}
+
+model ProjectDependency {
+  id           String  @id @default(cuid())
+  projectId    String
+  project      Project @relation("Dependent", fields: [projectId], references: [id], onDelete: Cascade)
+  dependsOnId  String
+  dependsOn    Project @relation("Dependency", fields: [dependsOnId], references: [id], onDelete: Cascade)
+  versionRange String  @db.VarChar(40)
+
+  @@unique([projectId, dependsOnId])
+}
+
+model ProjectMember {
+  id        String     @id @default(cuid())
+  projectId String
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      MemberRole
+
+  @@unique([projectId, userId, role])
+  @@index([userId])
+}
+
+model Commitment {
+  id              String      @id @default(cuid())
+  chainId         Int
+  contractAddress String      @db.VarChar(42)
+  /// Set by the indexer once CommitmentCreated is observed with this metadataHash.
+  onchainId       Int?
+  /// keccak256 of the canonical metadata; committed on-chain in createCommitment.
+  metadataHash    String      @unique @db.VarChar(66)
+
+  projectId       String
+  project         Project     @relation("FundingProject", fields: [projectId], references: [id])
+  createdById     String
+  createdBy       User        @relation(fields: [createdById], references: [id])
+
+  title           String      @db.VarChar(120)
+  conditionText   String      @db.VarChar(500)
+  actionText      String      @db.VarChar(500)
+  recipientRule   String      @db.VarChar(300)
+  triggerType     TriggerType
+  sourceProjectId String?
+  sourceProject   Project?    @relation("SourceProject", fields: [sourceProjectId], references: [id])
+  parentId        String?
+  parent          Commitment? @relation("Dependency", fields: [parentId], references: [id])
+  children        Commitment[] @relation("Dependency")
+  /// Amount in token base units (decimal string, 18 decimals).
+  amount          String      @db.VarChar(40)
+  deadline        DateTime
+  maintainerAddress String    @db.VarChar(42)
+  funderAddress   String      @db.VarChar(42)
+
+  // Mirrored from the chain by the indexer.
+  status             CommitmentStatus?
+  contributorAddress String?   @db.VarChar(42)
+  submissionHash     String?   @db.VarChar(66)
+  activatedAt        DateTime?
+  syncedAt           DateTime?
+
+  createdAt       DateTime    @default(now())
+
+  submissions     Submission[]
+  txs             ChainTransaction[]
+
+  @@unique([contractAddress, onchainId])
+  @@index([projectId])
+  @@index([status])
+}
+
+model Submission {
+  id                 String           @id @default(cuid())
+  commitmentId       String
+  commitment         Commitment       @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+  contributorId      String
+  contributor        User             @relation("SubmissionContributor", fields: [contributorId], references: [id])
+  contributorAddress String           @db.VarChar(42)
+  prUrl              String           @db.VarChar(200)
+  prIsSimulated      Boolean
+  description        String           @db.VarChar(2000)
+  status             SubmissionStatus @default(PENDING)
+  rejectionReason    String?          @db.VarChar(500)
+  reviewedById       String?
+  reviewedBy         User?            @relation("SubmissionReviewer", fields: [reviewedById], references: [id])
+  reviewedAt         DateTime?
+  /// keccak256 of the canonical submission record. Bound on-chain by approve().
+  submissionHash     String           @unique @db.VarChar(66)
+  createdAt          DateTime         @default(now())
+
+  @@unique([commitmentId, contributorAddress, prUrl])
+  @@index([commitmentId, status])
+}
+
+model RepoEvent {
+  id             String          @id @default(cuid())
+  projectId      String
+  project        Project         @relation(fields: [projectId], references: [id])
+  type           TriggerType
+  version        String          @db.VarChar(40)
+  title          String          @db.VarChar(160)
+  advisoryId     String?         @db.VarChar(60)
+  source         RepoEventSource
+  /// bytes32 event identifier submitted on-chain; unique per release (replay protection).
+  eventKey       String          @unique @db.VarChar(66)
+  idempotencyKey String          @unique @db.VarChar(80)
+  createdById    String?
+  createdBy      User?           @relation(fields: [createdById], references: [id])
+  status         RepoEventStatus @default(RECEIVED)
+  txHash         String?         @db.VarChar(66)
+  matchedOnchainIds Int[]
+  error          String?         @db.VarChar(300)
+  createdAt      DateTime        @default(now())
+}
+
+model ChainTransaction {
+  id            String      @id @default(cuid())
+  chainId       Int
+  hash          String      @unique @db.VarChar(66)
+  action        String      @db.VarChar(40)
+  fromAddress   String      @db.VarChar(42)
+  commitmentId  String?
+  commitment    Commitment? @relation(fields: [commitmentId], references: [id])
+  status        TxStatus    @default(PENDING)
+  blockNumber   BigInt?
+  blockHash     String?     @db.VarChar(66)
+  gasUsed       String?     @db.VarChar(40)
+  errorMessage  String?     @db.VarChar(300)
+  replacedBy    String?     @db.VarChar(66)
+  initiatedById String?
+  initiatedBy   User?       @relation(fields: [initiatedById], references: [id])
+  /// True when the server signed with a local demo identity key.
+  viaDemoSigner Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([commitmentId])
+}
+
+/// Contract events read from the chain by the indexer (append-only).
+model ChainEventLog {
+  id                  String   @id @default(cuid())
+  chainId             Int
+  contractAddress     String   @db.VarChar(42)
+  txHash              String   @db.VarChar(66)
+  logIndex            Int
+  blockNumber         BigInt
+  blockTimestamp      DateTime
+  eventName           String   @db.VarChar(40)
+  onchainCommitmentId Int?
+  args                Json
+
+  @@unique([chainId, txHash, logIndex])
+  @@index([contractAddress, onchainCommitmentId])
+  @@index([blockNumber])
+}
+
+/// Off-chain activity that has no on-chain counterpart (submissions, rejections, simulated releases).
+model Activity {
+  id           String   @id @default(cuid())
+  kind         String   @db.VarChar(40)
+  message      String   @db.VarChar(300)
+  projectId    String?
+  commitmentId String?
+  actorAddress String?  @db.VarChar(42)
+  isSimulated  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model SyncState {
+  id        String   @id @db.VarChar(80)
+  lastBlock BigInt
+  updatedAt DateTime @updatedAt
+}
+
+model RateLimitBucket {
+  key         String   @db.VarChar(160)
+  windowStart DateTime
+  count       Int
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}
+
+model DemoState {
+  id         String   @id @db.VarChar(40)
+  snapshotId String   @db.VarChar(80)
+  updatedAt  DateTime @updatedAt
+}
