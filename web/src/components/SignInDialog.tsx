@@ -56,17 +56,25 @@ export function SignInDialog() {
       </div>
       <div className="modal-body stack">
         {error ? <div className="alert alert-error" role="alert">{error}</div> : null}
-        <section>
-          <h3 style={{ fontSize: "1.05rem" }}>Browser wallet</h3>
-          <p className="small muted">
-            Sign a standard Sign-In with Ethereum message. It proves you control the address and costs nothing.
-            Connecting alone does not sign you in.
-          </p>
-          <button className="btn btn-primary" disabled={!!busy} onClick={() => run("wallet", signInWithWallet, "Signed in with your wallet.")}>
-            {busy === "wallet" ? <Spinner /> : null} {hasWallet ? "Connect wallet and sign" : "Connect wallet"}
-          </button>
-          {!hasWallet ? <p className="small muted" style={{ marginTop: "0.5rem" }}>No wallet extension detected in this browser.</p> : null}
-        </section>
+        {config?.showcaseMode ? (
+          <div className="alert alert-info">
+            <p style={{ margin: 0 }}>
+              <strong>Local-only authentication:</strong> Wallet sign-in, demo personas, faucet, and reset require the local Hardhat chain and PostgreSQL backend and are disabled in this public showcase.
+            </p>
+          </div>
+        ) : (
+          <section>
+            <h3 style={{ fontSize: "1.05rem" }}>Browser wallet</h3>
+            <p className="small muted">
+              Sign a standard Sign-In with Ethereum message. It proves you control the address and costs nothing.
+              Connecting alone does not sign you in.
+            </p>
+            <button className="btn btn-primary" disabled={!!busy} onClick={() => run("wallet", signInWithWallet, "Signed in with your wallet.")}>
+              {busy === "wallet" ? <Spinner /> : null} {hasWallet ? "Connect wallet and sign" : "Connect wallet"}
+            </button>
+            {!hasWallet ? <p className="small muted" style={{ marginTop: "0.5rem" }}>No wallet extension detected in this browser.</p> : null}
+          </section>
+        )}
         {config?.demoMode ? (
           <section>
             <hr className="divider" />

@@ -20,6 +20,22 @@ export function AccountView() {
   const { data, error, loading } = useApi<Me>(user ? "/api/me" : null);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  if (config?.showcaseMode) {
+    return (
+      <div className="container page">
+        <h1>My account</h1>
+        <div className="card stack">
+          <div className="eyebrow">Local-only feature</div>
+          <p className="muted" style={{ margin: 0 }}>
+            Wallet sign-in, session management, and local test-token faucet controls are disabled in this public showcase.
+          </p>
+          <div>
+            <Link className="btn btn-gold" href="/#chocolate-chain">Play Chocolate Chain mini-game</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (!user) {
     return <div className="container page"><h1>My account</h1><button className="btn btn-primary" onClick={() => openSignIn()}>Sign in</button></div>;
   }

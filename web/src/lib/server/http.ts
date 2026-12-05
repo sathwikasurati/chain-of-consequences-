@@ -117,16 +117,26 @@ export function route<B = undefined, P extends Record<string, string> = Record<s
     try {
       const ip = clientIp(req);
       const mutating = req.method !== "GET" && req.method !== "HEAD";
-      const limitName: LimitName = opts.limit ?? (mutating ? "mutation" : "read");
-      const l = LIMITS[limitName];
-      await rateLimit(`${limitName}:ip:${ip}`, l.limit, l.window);
-      // Global backstop so a spoofed address cannot bypass limits entirely.
-      await rateLimit(`${limitName}:global`, l.limit * 25, l.window);
+      if (env().showcaseMode) {
+        if (mutating && req.nextUrl.pathname !== "/api/auth/logout") {
+          throw new ApiError(503, "local_only", "On-chain transactions and database writes are local-only in this public showcase.");
+        }
+      } else {
+        const limitName: LimitName = opts.limit ?? (mutating ? "mutation" : "read");
+        const l = LIMITS[limitName];
+        await rateLimit(`${limitName}:ip:${ip}`, l.limit, l.window);
+        // Global backstop so a spoofed address cannot bypass limits entirely.
+        await rateLimit(`${limitName}:global`, l.limit * 25, l.window);
+      }
 
       const auth = opts.auth ?? "optional";
       const session = auth === "none" ? null : await getSession();
       if (auth === "required" && !session) throw unauthorized();
-      if (session) await rateLimit(`${limitName}:user:${session.user.id}`, l.limit, l.window);
+      if (session && !env().showcaseMode) {
+        const limitName: LimitName = opts.limit ?? (mutating ? "mutation" : "read");
+        const l = LIMITS[limitName];
+        await rateLimit(`${limitName}:user:${session.user.id}`, l.limit, l.window);
+      }
 
       if (mutating) {
         assertSameOrigin(req);

@@ -2,6 +2,7 @@ import { getAddress, parseUnits } from "viem";
 import { z } from "zod";
 import { route } from "@/lib/server/http";
 import { prisma } from "@/lib/server/db";
+import { env } from "@/lib/server/env";
 import { syncChain } from "@/lib/server/indexer";
 import { listCommitments } from "@/lib/server/queries";
 import { requireProjectRole, sameAddress } from "@/lib/server/authz";
@@ -19,6 +20,7 @@ const listQuery = z.object({
 
 export const GET = route({ auth: "optional" }, async ({ req }) => {
   const p = listQuery.parse(Object.fromEntries(req.nextUrl.searchParams));
+  if (env().showcaseMode) return { commitments: [], showcaseMode: true };
   await syncChain();
   return { commitments: await listCommitments({ q: p.q, status: p.status as never, project: p.project }) };
 });

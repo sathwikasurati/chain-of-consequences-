@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { HeroIllustration } from "@/components/HeroIllustration";
 import { ChocolateChain } from "@/components/learn/ChocolateChain";
+import { ShowcaseNotice } from "@/components/ShowcaseNotice";
 
 export default function Landing() {
   return (
     <>
       <section className="hero">
+        <div className="container">
+          <ShowcaseNotice compact />
+        </div>
         <div className="container hero-grid">
           <div>
             <div className="eyebrow">Open-source coordination protocol</div>

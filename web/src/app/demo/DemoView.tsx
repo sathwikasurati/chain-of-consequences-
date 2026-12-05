@@ -42,7 +42,21 @@ export function DemoView() {
   const [probe, setProbe] = useState<Probe | null>(null);
 
   if (config && !config.demoMode) {
-    return <div className="alert alert-info"><p>Demo Mode is not enabled on this deployment. It is only available on the local development chain.</p></div>;
+    return (
+      <div className="card stack">
+        <div className="eyebrow">Local-only feature</div>
+        <h2 style={{ fontSize: "1.25rem", margin: 0 }}>Guided blockchain demo is disabled in the public deployment</h2>
+        <p className="muted" style={{ margin: 0 }}>
+          Demo Mode sends live transactions to a local Hardhat blockchain using disposable local keys and includes
+          privileged demo login, faucet, and reset controls. For security, these endpoints are strictly disabled on
+          public deployments.
+        </p>
+        <div className="row">
+          <Link className="btn btn-gold" href="/#chocolate-chain">Play Chocolate Chain mini-game</Link>
+          <Link className="btn btn-secondary" href="/ecosystem">View Ecosystem Topology</Link>
+        </div>
+      </div>
+    );
   }
   if (error) return <ErrorNote error={error} onRetry={() => reload()} />;
   if (!st || !config) return <div className="card"><Spinner /> Loading the demo state from the chain…</div>;

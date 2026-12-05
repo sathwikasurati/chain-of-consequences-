@@ -8,6 +8,7 @@ export type PublicConfig = {
   networkName: string;
   isLocalChain: boolean;
   demoMode: boolean;
+  showcaseMode?: boolean;
   explorerUrl: string | null;
   rpcUrlForWallet: string | null;
   contracts: { registry: string; token: string; deployBlock: number; eventAdapter: string } | null;

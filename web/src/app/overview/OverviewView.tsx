@@ -5,6 +5,7 @@ import { useApi } from "@/lib/client/useApi";
 import { useSession } from "@/lib/client/session";
 import { ErrorNote, Skeleton, EmptyState } from "@/components/ui";
 import { Timeline, type TimelineItem } from "@/components/Timeline";
+import { ShowcaseNotice } from "@/components/ShowcaseNotice";
 import { formatTokens } from "@/lib/shared/format";
 
 type Overview = {
@@ -42,7 +43,9 @@ export function OverviewView() {
         </div>
       </div>
 
-      {data && !data.chain.ok ? (
+      <ShowcaseNotice />
+
+      {data && !data.chain.ok && !config?.showcaseMode ? (
         <div className="alert alert-warn" role="alert" style={{ marginBottom: "1rem" }}>
           The blockchain node is not reachable ({data.chain.reason}). Figures may be out of date. Start the local stack and refresh.
         </div>

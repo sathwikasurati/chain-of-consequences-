@@ -1,8 +1,9 @@
 import "server-only";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mnemonicToAccount } from "viem/accounts";
 import { env } from "./env";
 import { fromRoot } from "./paths";
+import defaultPersonasConfig from "./personas.default.json";
 
 export type Persona = {
   key: string;
@@ -17,7 +18,12 @@ type Config = { personas: Persona[]; serviceAccounts: Record<string, { index: nu
 let cfg: Config | null = null;
 
 export function personaConfig(): Config {
-  if (!cfg) cfg = JSON.parse(readFileSync(fromRoot("config/personas.json"), "utf8")) as Config;
+  if (!cfg) {
+    const diskPath = fromRoot("config/personas.json");
+    cfg = existsSync(diskPath)
+      ? (JSON.parse(readFileSync(diskPath, "utf8")) as Config)
+      : (defaultPersonasConfig as Config);
+  }
   return cfg;
 }
 

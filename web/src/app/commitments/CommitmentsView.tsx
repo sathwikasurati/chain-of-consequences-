@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useApi } from "@/lib/client/useApi";
 import { StatusBadge, ErrorNote, Skeleton, EmptyState } from "@/components/ui";
+import { ShowcaseNotice } from "@/components/ShowcaseNotice";
 import { DISPLAY_STATUSES, STATUS_LABELS, type DisplayStatus } from "@/lib/shared/domain";
 import { formatDate, formatTokens } from "@/lib/shared/format";
 import type { CommitmentView } from "@/lib/client/types";
@@ -40,6 +41,7 @@ export function CommitmentsView() {
         </div>
         <Link className="btn btn-primary" href="/commitments/new">Create commitment</Link>
       </div>
+      <ShowcaseNotice />
       <div className="filter-bar" role="search">
         <label className="sr-only" htmlFor="commit-search">Search commitments</label>
         <input id="commit-search" type="search" placeholder="Search by title, project or #ID" value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} />

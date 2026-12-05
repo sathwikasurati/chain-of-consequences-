@@ -23,6 +23,7 @@ export type Env = z.infer<typeof schema> & {
   secureCookies: boolean;
   demoEnabled: boolean;
   isLocalChain: boolean;
+  showcaseMode: boolean;
   networkName: string;
 };
 
@@ -30,9 +31,39 @@ let cached: Env | null = null;
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+export function isShowcaseMode(): boolean {
+  return process.env.PUBLIC_SHOWCASE === "true" || (process.env.VERCEL === "1" && !process.env.DATABASE_URL);
+}
+
 /** Validates environment variables once. Throws with variable names only, never values. */
 export function env(): Env {
   if (cached) return cached;
+
+  if (isShowcaseMode()) {
+    const rawHost = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL ?? "chainofconsequences.vercel.app";
+    const appUrl = rawHost.startsWith("http") ? rawHost : `https://${rawHost}`;
+    const app = new URL(appUrl);
+    cached = {
+      NODE_ENV: "production",
+      DATABASE_URL: "",
+      APP_URL: app.origin,
+      CHAIN_ID: 31337,
+      RPC_URL: "",
+      DEPLOYMENT_FILE: "",
+      DEMO_MODE: "false",
+      WEBHOOK_SECRET: "",
+      SESSION_TTL_HOURS: 8,
+      appOrigin: app.origin,
+      appHost: app.host,
+      secureCookies: app.protocol === "https:",
+      demoEnabled: false,
+      isLocalChain: false,
+      showcaseMode: true,
+      networkName: "Local-only chain · Public Showcase",
+    };
+    return cached;
+  }
+
   const parsed = schema.safeParse(process.env);
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
@@ -67,6 +98,7 @@ export function env(): Env {
     secureCookies: app.protocol === "https:",
     demoEnabled: e.DEMO_MODE === "true",
     isLocalChain,
+    showcaseMode: false,
     networkName: e.NETWORK_NAME ?? (isLocalChain ? "Local Hardhat (31337)" : e.CHAIN_ID === 11155111 ? "Sepolia testnet" : `Chain ${e.CHAIN_ID}`),
   };
   return cached;

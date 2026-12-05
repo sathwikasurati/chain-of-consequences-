@@ -1,0 +1,17 @@
+{
+  "_comment": "Demo identities for the LOCAL development chain only. Keys are derived at runtime from the disposable COC_DEV_MNEMONIC in the git-ignored .env file. Never fund these addresses on a public network.",
+  "serviceAccounts": {
+    "admin": { "index": 0, "name": "Platform administrator (demo)" },
+    "eventAdapter": { "index": 1, "name": "Event adapter service" }
+  },
+  "personas": [
+    { "key": "lib-a-maintainer", "index": 2, "name": "Ada Lindqvist", "title": "Library A maintainer", "memberships": [{ "project": "library-a", "roles": ["OWNER", "MAINTAINER"] }] },
+    { "key": "b-owner", "index": 3, "name": "Bruno Mendes", "title": "Project B owner", "memberships": [{ "project": "project-b", "roles": ["OWNER"] }] },
+    { "key": "b-maintainer", "index": 4, "name": "Priya Raman", "title": "Project B maintainer", "memberships": [{ "project": "project-b", "roles": ["MAINTAINER"] }] },
+    { "key": "c-owner", "index": 5, "name": "Chiara Rossi", "title": "Project C owner", "memberships": [{ "project": "project-c", "roles": ["OWNER"] }] },
+    { "key": "c-maintainer", "index": 6, "name": "Kwame Mensah", "title": "Project C maintainer", "memberships": [{ "project": "project-c", "roles": ["MAINTAINER"] }] },
+    { "key": "contributor", "index": 7, "name": "Arjun Nair", "title": "Open-source contributor", "memberships": [] },
+    { "key": "contributor-2", "index": 8, "name": "Lea Fischer", "title": "Second contributor", "memberships": [] },
+    { "key": "admin", "index": 0, "name": "Platform administrator", "title": "Administrator", "memberships": [], "admin": true }
+  ]
+}

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { EcosystemGraph } from "@/components/EcosystemGraph";
+import { ShowcaseNotice } from "@/components/ShowcaseNotice";
 import { StatusBadge, ErrorNote, Skeleton, TxHash, Address } from "@/components/ui";
 import { buildGraph, useChainSignals, type ProjectView } from "@/lib/client/graph";
 import { useApi } from "@/lib/client/useApi";
@@ -21,16 +22,19 @@ export function EcosystemView() {
   if (!projects || !graph) return null;
 
   return (
-    <div className="layout-aside">
-      <div className="stack">
-        <EcosystemGraph nodes={graph.nodes} edges={graph.edges} signals={signals} onSignalDone={done} selected={selected} onSelect={setSelected} />
-        <p className="small muted">
-          Pulses appear only after a matching contract event has been confirmed on-chain and indexed. Keyboard: Tab to a project, Enter to select, + / − to zoom, 0 to reset. Drag the background to pan.
-        </p>
+    <div className="stack">
+      <ShowcaseNotice compact />
+      <div className="layout-aside">
+        <div className="stack">
+          <EcosystemGraph nodes={graph.nodes} edges={graph.edges} signals={signals} onSignalDone={done} selected={selected} onSelect={setSelected} />
+          <p className="small muted">
+            Pulses appear only after a matching contract event has been confirmed on-chain and indexed. Keyboard: Tab to a project, Enter to select, + / − to zoom, 0 to reset. Drag the background to pan.
+          </p>
+        </div>
+        <aside className="card side-panel" key={current?.slug ?? "none"} aria-live="polite" aria-label="Project details">
+          {current ? <ProjectPanel p={current} /> : <p className="muted">Select a project in the graph.</p>}
+        </aside>
       </div>
-      <aside className="card side-panel" key={current?.slug ?? "none"} aria-live="polite" aria-label="Project details">
-        {current ? <ProjectPanel p={current} /> : <p className="muted">Select a project in the graph.</p>}
-      </aside>
     </div>
   );
 }

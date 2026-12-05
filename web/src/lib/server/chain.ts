@@ -28,6 +28,7 @@ let deploymentCache: { mtimeMs: number; value: Deployment } | null = null;
 
 /** Reads deployments/<chainId>.json, re-reading when the file changes (e.g. after a redeploy). */
 export function getDeployment(): Deployment | null {
+  if (env().showcaseMode) return null;
   const file = fromRoot(env().DEPLOYMENT_FILE);
   if (!existsSync(file)) return null;
   const mtimeMs = statSync(file).mtimeMs;

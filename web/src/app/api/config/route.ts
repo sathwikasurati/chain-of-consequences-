@@ -11,6 +11,7 @@ export const GET = route({ auth: "none" }, async () => {
     networkName: e.networkName,
     isLocalChain: e.isLocalChain,
     demoMode: e.demoEnabled,
+    showcaseMode: e.showcaseMode,
     explorerUrl: e.EXPLORER_URL ?? null,
     rpcUrlForWallet: e.isLocalChain ? e.RPC_URL : null,
     contracts: d ? { registry: d.registry, token: d.token, deployBlock: d.deployBlock, eventAdapter: d.eventAdapter } : null,

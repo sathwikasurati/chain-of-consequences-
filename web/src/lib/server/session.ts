@@ -42,6 +42,7 @@ export async function createSession(userId: string): Promise<{ token: string; cs
 }
 
 export async function getSession(): Promise<ActiveSession | null> {
+  if (env().showcaseMode) return null;
   const jar = await cookies();
   const token = jar.get(cookieName())?.value;
   if (!token || token.length > 100) return null;
@@ -70,6 +71,7 @@ export async function getSession(): Promise<ActiveSession | null> {
 }
 
 export async function destroySession(sessionId?: string): Promise<void> {
+  if (env().showcaseMode) return;
   if (sessionId) {
     await prisma.session.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date() } });
   }

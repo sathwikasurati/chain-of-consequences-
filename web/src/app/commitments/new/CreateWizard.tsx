@@ -166,6 +166,22 @@ export function CreateWizard() {
 
   if (sessionLoading || (!projData && !projError)) return <div className="card"><Skeleton lines={5} /></div>;
   if (projError) return <ErrorNote error={projError} />;
+  if (config?.showcaseMode) {
+    return (
+      <div className="card stack">
+        <div className="eyebrow">Local-only feature</div>
+        <h2>Creating and funding commitments requires the local blockchain</h2>
+        <p className="muted">
+          Locking escrow and deploying conditional commitments runs against the local Hardhat smart contract and PostgreSQL backend.
+          In this public showcase, on-chain write actions are disabled.
+        </p>
+        <div className="row">
+          <Link className="btn btn-gold" href="/#chocolate-chain">Play Chocolate Chain mini-game</Link>
+          <Link className="btn btn-secondary" href="/ecosystem">View Ecosystem Topology</Link>
+        </div>
+      </div>
+    );
+  }
   if (!user) {
     return (
       <div className="card stack">
