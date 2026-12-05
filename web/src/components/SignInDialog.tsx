@@ -64,15 +64,18 @@ export function SignInDialog() {
           </div>
         ) : (
           <section>
-            <h3 style={{ fontSize: "1.05rem" }}>Browser wallet</h3>
+            <h3 style={{ fontSize: "1.05rem" }}>MetaMask / Browser wallet</h3>
             <p className="small muted">
-              Sign a standard Sign-In with Ethereum message. It proves you control the address and costs nothing.
-              Connecting alone does not sign you in.
+              Sign a standard Sign-In with Ethereum (SIWE) message. First-time wallets are registered automatically in PostgreSQL; signing proves you control the address and costs zero gas.
             </p>
             <button className="btn btn-primary" disabled={!!busy} onClick={() => run("wallet", signInWithWallet, "Signed in with your wallet.")}>
               {busy === "wallet" ? <Spinner /> : null} {hasWallet ? "Connect wallet and sign" : "Connect wallet"}
             </button>
-            {!hasWallet ? <p className="small muted" style={{ marginTop: "0.5rem" }}>No wallet extension detected in this browser.</p> : null}
+            {!hasWallet ? (
+              <p className="small muted" style={{ marginTop: "0.5rem" }}>
+                No wallet extension detected in this browser window. Install MetaMask (or enable the MetaMask extension for Incognito windows) to sign in.
+              </p>
+            ) : null}
           </section>
         )}
         {config?.demoMode ? (

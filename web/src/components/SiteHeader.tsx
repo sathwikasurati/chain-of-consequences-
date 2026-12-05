@@ -65,9 +65,9 @@ export function SiteHeader() {
         <div className="header-tools">
           {config?.demoMode ? <Link href="/demo" className="demo-chip" title="Demo Mode: local chain with labelled demo identities">Demo Mode</Link> : null}
           {config?.showcaseMode ? <span className="demo-chip" title="Public showcase: live blockchain and database features are local-only">Public Showcase</span> : null}
-          <span className="network-chip" title={config?.showcaseMode ? "Blockchain and database features run locally" : config?.contracts ? `Registry ${config.contracts.registry}` : "Contracts not deployed"}>
+          <span className="network-chip" title={config?.showcaseMode ? "Blockchain and database features run locally" : config?.contracts ? `Registry ${config.contracts.registry}` : "Smart contracts pending Sepolia deployment"}>
             <span className={`dot ${configError ? "bad" : config?.contracts ? "ok" : ""}`} aria-hidden="true" />
-            {configError ? "Server unavailable" : config ? config.networkName : "Connecting…"}
+            {configError ? "Server unavailable" : config ? (config.contracts || config.showcaseMode ? config.networkName : `${config.networkName} · Contracts pending`) : "Connecting…"}
           </span>
           <div className="account" ref={menuRef}>
             {loading ? (

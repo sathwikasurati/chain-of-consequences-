@@ -51,7 +51,7 @@ export function AccountView() {
               <dt>Address</dt><dd className="mono">{data.user.address}</dd>
               <dt>Type</dt><dd>{data.user.isDemo ? "Local demo identity" : "Wallet (Sign-In with Ethereum)"}</dd>
               <dt>Roles</dt><dd>{data.user.memberships.length ? data.user.memberships.map((m) => `${m.label} ${m.role.toLowerCase()}`).join(", ") : "Contributor"}</dd>
-              <dt>Balances</dt><dd>{data.balance ? `${formatTokens(data.balance.token)} · ${formatEth(data.balance.eth)}` : "Unavailable"}</dd>
+              <dt>Balances</dt><dd>{data.balance ? `${formatTokens(data.balance.token)} · ${formatEth(data.balance.eth)}` : config?.contracts ? "Unavailable" : "Pending Sepolia contract deployment"}</dd>
               <dt>Active sessions</dt><dd>{data.activeSessions}</dd>
             </dl>
             <div className="row">

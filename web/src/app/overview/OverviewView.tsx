@@ -46,9 +46,15 @@ export function OverviewView() {
       <ShowcaseNotice />
 
       {data && !data.chain.ok && !config?.showcaseMode ? (
-        <div className="alert alert-warn" role="alert" style={{ marginBottom: "1rem" }}>
-          The blockchain node is not reachable ({data.chain.reason}). Figures may be out of date. Start the local stack and refresh.
-        </div>
+        data.chain.reason === "no-deployment" ? (
+          <div className="alert alert-info" role="status" style={{ marginBottom: "1rem" }}>
+            Neon PostgreSQL and Sepolia wallet authentication are active. Smart contracts are pending Sepolia deployment (awaiting testnet ETH funding), so on-chain escrow transactions are currently disabled.
+          </div>
+        ) : (
+          <div className="alert alert-warn" role="alert" style={{ marginBottom: "1rem" }}>
+            The blockchain node is not reachable ({data.chain.reason}). Figures may be out of date. Start the local stack and refresh.
+          </div>
+        )
       ) : null}
 
       {showGuide ? (

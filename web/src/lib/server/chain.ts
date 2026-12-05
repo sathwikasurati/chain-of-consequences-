@@ -7,6 +7,7 @@ import {
 import { mnemonicToAccount, privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 import { env } from "./env";
+import { ApiError } from "./errors";
 import { fromRoot } from "./paths";
 
 export type Deployment = {
@@ -44,7 +45,13 @@ export function getDeployment(): Deployment | null {
 
 export function requireDeployment(): Deployment {
   const d = getDeployment();
-  if (!d) throw new Error("Contracts are not deployed. Run the local start script.");
+  if (!d) {
+    throw new ApiError(
+      503,
+      "contracts_not_deployed",
+      "Smart contracts are not deployed on this network yet. Blockchain transactions are disabled until deployment completes.",
+    );
+  }
   return d;
 }
 
@@ -68,7 +75,8 @@ export function chain(): Chain {
 const g = globalThis as unknown as { __cocPublic?: PublicClient };
 export function publicClient(): PublicClient {
   if (!g.__cocPublic) {
-    g.__cocPublic = createPublicClient({ chain: chain(), cacheTime: 0, transport: http(env().RPC_URL, { timeout: 20_000 }) }) as PublicClient;
+    const rpc = env().RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com";
+    g.__cocPublic = createPublicClient({ chain: chain(), cacheTime: 0, transport: http(rpc, { timeout: 20_000 }) }) as PublicClient;
   }
   return g.__cocPublic;
 }
@@ -87,6 +95,9 @@ export function walletFor(account: Account): WalletClient<Transport, Chain, Acco
 export function eventAdapterAccount(): Account {
   const key = env().EVENT_ADAPTER_PRIVATE_KEY;
   if (key) return privateKeyToAccount(key as `0x${string}`);
+  if (!env().isLocalChain) {
+    throw new ApiError(503, "event_adapter_not_configured", "Event adapter is not configured yet.");
+  }
   return devAccount(1);
 }
 

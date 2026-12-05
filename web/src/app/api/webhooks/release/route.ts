@@ -29,8 +29,10 @@ export async function POST(req: NextRequest) {
     await rateLimit(`event:ip:${clientIp(req)}`, LIMITS.event.limit, LIMITS.event.window);
     const raw = await req.text();
     if (Buffer.byteLength(raw) > 32 * 1024) throw new ApiError(413, "payload_too_large", "Payload too large.");
+    const secret = env().WEBHOOK_SECRET;
+    if (!secret) throw new ApiError(503, "webhook_not_configured", "Release webhook is not configured yet.");
     const sig = req.headers.get("x-hub-signature-256") ?? "";
-    const expected = `sha256=${createHmac("sha256", env().WEBHOOK_SECRET).update(raw).digest("hex")}`;
+    const expected = `sha256=${createHmac("sha256", secret).update(raw).digest("hex")}`;
     const a = Buffer.from(sig);
     const b = Buffer.from(expected);
     if (a.length !== b.length || !timingSafeEqual(a, b)) throw new ApiError(401, "bad_signature", "Invalid webhook signature.");

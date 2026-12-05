@@ -103,12 +103,20 @@ async function main() {
     // Demo users from an older mnemonic no longer match any key: remove their roles.
     await prisma.projectMember.deleteMany({ where: { user: { isDemo: true, id: { notIn: keepIds } } } });
     console.log(`Seeded ${cfg.personas.length} labelled demo identities.`);
-  } else if (deployment?.projects) {
+  } else {
     // Public networks: the on-chain owner of each project gets the OWNER and MAINTAINER
-    // roles. Extra maintainers come from SEED_MAINTAINERS="project-b:0xabc...,project-c:0xdef...".
+    // roles. Additional owners/maintainers can come from SEED_OWNERS and SEED_MAINTAINERS
+    // ("project-b:0xabc...,project-c:0xdef..."), enabling DB-backed permissions before contracts deploy.
     const grants: { slug: string; address: string; roles: MemberRole[] }[] = [];
-    for (const [slug, info] of Object.entries(deployment.projects as Record<string, { owner?: string }>)) {
-      if (info.owner) grants.push({ slug, address: info.owner, roles: ["OWNER", "MAINTAINER"] as MemberRole[] });
+    if (deployment?.projects) {
+      for (const [slug, info] of Object.entries(deployment.projects as Record<string, { owner?: string }>)) {
+        if (info.owner) grants.push({ slug, address: info.owner, roles: ["OWNER", "MAINTAINER"] as MemberRole[] });
+      }
+    }
+    for (const entry of (process.env.SEED_OWNERS ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
+      const [slug, address] = entry.split(":");
+      if (!slug || !/^0x[0-9a-fA-F]{40}$/.test(address ?? "")) throw new Error(`Invalid SEED_OWNERS entry: ${entry}`);
+      grants.push({ slug, address, roles: ["OWNER", "MAINTAINER"] as MemberRole[] });
     }
     for (const entry of (process.env.SEED_MAINTAINERS ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
       const [slug, address] = entry.split(":");
@@ -128,7 +136,7 @@ async function main() {
         });
       }
     }
-    console.log(`Granted ${grants.length} project role assignment(s) from the deployment record.`);
+    if (grants.length > 0) console.log(`Granted ${grants.length} project role assignment(s).`);
   }
   console.log("Seeded 3 projects and their dependency graph.");
 }

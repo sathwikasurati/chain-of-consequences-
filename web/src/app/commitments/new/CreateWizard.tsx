@@ -182,6 +182,21 @@ export function CreateWizard() {
       </div>
     );
   }
+  if (config && !config.showcaseMode && !config.contracts) {
+    return (
+      <div className="card stack">
+        <div className="eyebrow">Contracts pending Sepolia deployment</div>
+        <h2>On-chain commitment creation is temporarily disabled</h2>
+        <p className="muted">
+          PostgreSQL and wallet sign-in are active, while smart-contract transactions remain disabled until the Sepolia contracts are funded and deployed.
+        </p>
+        <div className="row">
+          <Link className="btn btn-secondary" href="/ecosystem">View Ecosystem</Link>
+          <Link className="btn btn-gold" href="/#chocolate-chain">Play Chocolate Chain mini-game</Link>
+        </div>
+      </div>
+    );
+  }
   if (!user) {
     return (
       <div className="card stack">
