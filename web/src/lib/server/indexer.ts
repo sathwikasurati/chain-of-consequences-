@@ -13,6 +13,7 @@ type SyncResult = { ok: true; block: bigint } | { ok: false; reason: "no-deploym
 let running: Promise<SyncResult> | null = null;
 let lastRun = 0;
 let lastResult: SyncResult | null = null;
+let adaptiveChunk: bigint | null = null;
 
 /**
  * Pulls CommitmentRegistry events into PostgreSQL and refreshes the mirrored state of
@@ -57,10 +58,11 @@ async function doSync(): Promise<SyncResult> {
 
   const touched = new Set<number>();
   const blockTimes = new Map<bigint, Date>();
-  let chunk = BigInt(process.env.INDEXER_BLOCK_CHUNK || String(CHUNK));
+  let chunk = adaptiveChunk ?? BigInt(process.env.INDEXER_BLOCK_CHUNK || String(CHUNK));
   if (chunk < 10n) chunk = 10n;
+  const budgetUntil = Date.now() + 8_000;
   let from = state.lastBlock + 1n;
-  while (from <= latest) {
+  while (from <= latest && Date.now() < budgetUntil) {
     const to = from + chunk - 1n > latest ? latest : from + chunk - 1n;
     let logs;
     try {
@@ -68,6 +70,7 @@ async function doSync(): Promise<SyncResult> {
     } catch (e) {
       if (chunk > 10n) {
         chunk = chunk > 100n ? 100n : 10n;
+        adaptiveChunk = chunk;
         continue;
       }
       throw e;
@@ -112,7 +115,7 @@ async function doSync(): Promise<SyncResult> {
   }
 
   for (const id of touched) await refreshCommitment(d.registry, id);
-  return { ok: true, block: latest };
+  return { ok: true, block: from > 0n ? from - 1n : latest };
 }
 
 /** Links an on-chain CommitmentCreated to the draft that carried the same metadata hash. */
